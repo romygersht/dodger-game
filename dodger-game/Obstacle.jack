@@ -1,0 +1,119 @@
+/** Represents a single falling obstacle (16x16 bitmap). */
+class Obstacle {
+    field int x, y;
+    field int active;   // 0/1 (use int to avoid boolean weirdness)
+
+    constructor Obstacle new() {
+        var Obstacle self;
+
+        let self = Memory.alloc(3);      // x, y, active
+        do Memory.poke(self + 0, 0);
+        do Memory.poke(self + 1, 0);
+        do Memory.poke(self + 2, 0);
+
+        return self;
+    }
+
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    method boolean isActive() {
+        return ~(active = 0);
+    }
+
+    method int getX() { return x; }
+    method int getY() { return y; }
+
+    method void spawn(int spawnX, int spawnY) {
+        let x = spawnX;
+        let y = spawnY;
+        let active = 1;
+        do draw();
+        return;
+    }
+
+    method void deactivate() {
+        if (active = 1) {
+            do erase();
+        }
+        let active = 0;
+        return;
+    }
+
+    method void erase() {
+        var int memAddress;
+
+        if (active = 0) { return; }
+        if (y < 0) { return; }
+        if (y > 239) { return; }
+
+        let memAddress = 16384 + (y * 32) + (x / 16);
+
+        do Memory.poke(memAddress + 0,   0);
+        do Memory.poke(memAddress + 32,  0);
+        do Memory.poke(memAddress + 64,  0);
+        do Memory.poke(memAddress + 96,  0);
+        do Memory.poke(memAddress + 128, 0);
+        do Memory.poke(memAddress + 160, 0);
+        do Memory.poke(memAddress + 192, 0);
+        do Memory.poke(memAddress + 224, 0);
+        do Memory.poke(memAddress + 256, 0);
+        do Memory.poke(memAddress + 288, 0);
+        do Memory.poke(memAddress + 320, 0);
+        do Memory.poke(memAddress + 352, 0);
+        do Memory.poke(memAddress + 384, 0);
+        do Memory.poke(memAddress + 416, 0);
+        do Memory.poke(memAddress + 448, 0);
+        do Memory.poke(memAddress + 480, 0);
+
+        return;
+    }
+
+    method void draw() {
+        var int memAddress;
+        var int black;
+
+        if (active = 0) { return; }
+        if (y < 0) { return; }
+        if (y > 239) { return; }
+
+        let memAddress = 16384 + (y * 32) + (x / 16);
+        let black = -1;
+
+        do Memory.poke(memAddress + 0,   black);
+        do Memory.poke(memAddress + 32,  black);
+        do Memory.poke(memAddress + 64,  black);
+        do Memory.poke(memAddress + 96,  black);
+        do Memory.poke(memAddress + 128, black);
+        do Memory.poke(memAddress + 160, black);
+        do Memory.poke(memAddress + 192, black);
+        do Memory.poke(memAddress + 224, black);
+        do Memory.poke(memAddress + 256, black);
+        do Memory.poke(memAddress + 288, black);
+        do Memory.poke(memAddress + 320, black);
+        do Memory.poke(memAddress + 352, black);
+        do Memory.poke(memAddress + 384, black);
+        do Memory.poke(memAddress + 416, black);
+        do Memory.poke(memAddress + 448, black);
+        do Memory.poke(memAddress + 480, black);
+
+        return;
+    }
+
+    method void moveDown(int dy) {
+        if (active = 0) { return; }
+
+        do erase();
+        let y = y + dy;
+
+        if (y > 239) {
+            let active = 0;
+            return;
+        }
+
+        do draw();
+        return;
+    }
+}

@@ -1,0 +1,160 @@
+/** Manages a pool of obstacles: spawning, updating, and collision detection. */
+class ObstacleManager {
+    field Array obstacles;
+    field int count;
+
+    field int rng;
+    field int lastLane;
+
+    constructor ObstacleManager new(int poolSize) {
+        var ObstacleManager self;
+        var Array arr;
+        var int i;
+
+        if (poolSize < 1) { let poolSize = 1; }
+
+        let self = Memory.alloc(4);        // obstacles, count, rng, lastLane
+        let arr = Array.new(poolSize);
+
+        let i = 0;
+        while (i < poolSize) {
+            let arr[i] = Obstacle.new();
+            let i = i + 1;
+        }
+
+        do Memory.poke(self + 0, arr);
+        do Memory.poke(self + 1, poolSize);
+        do Memory.poke(self + 2, 1234);
+        do Memory.poke(self + 3, -1);
+
+        return self;
+    }
+
+
+	/** Spawns an obstacle at a specific laneX and Y (used by round-robin main). */
+    method void spawn(int laneX, int spawnY) {
+        var int i;
+        var Obstacle ob;
+
+        let i = 0;
+        while (i < count) {
+            let ob = obstacles[i];
+            if (~ob.isActive()) {
+                do ob.spawn(laneX, spawnY);
+                return;
+            }
+            let i = i + 1;
+        }
+        return;
+    }
+
+
+    method void dispose() {
+        var int i;
+        var Obstacle ob;
+
+        let i = 0;
+        while (i < count) {
+            let ob = obstacles[i];
+            do ob.dispose();
+            let i = i + 1;
+        }
+
+        do Memory.deAlloc(obstacles);
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    method int laneX(int lane) {
+        if (lane = 0) { return 128; }
+        if (lane = 1) { return 256; }
+        return 384;
+    }
+
+    /** Random-ish lane 0..2, avoids repeating same lane. */
+    method int nextLane() {
+        var int lane;
+
+        // update rng
+        let rng = rng + 317;
+        let rng = rng + (rng / 7);
+
+        // lane = rng % 3
+        let lane = rng - (rng / 3) * 3;
+        if (lane < 0) { let lane = lane + 3; }
+
+        // avoid same lane
+        if (lane = lastLane) {
+            let lane = lane + 1;
+            if (lane = 3) { let lane = 0; }
+        }
+
+        let lastLane = lane;
+        return lane;
+    }
+
+    /** Spawn at random lane, given Y. */
+    method void spawnRandom(int spawnY) {
+        var int i;
+        var int lane;
+        var int x;
+        var Obstacle ob;
+
+        let lane = nextLane();
+        let x = laneX(lane);
+
+        let i = 0;
+        while (i < count) {
+            let ob = obstacles[i];
+            if (~ob.isActive()) {
+                do ob.spawn(x, spawnY);
+                return;
+            }
+            let i = i + 1;
+        }
+        return;
+    }
+
+    method boolean updateAndCheckCollision(Player player, int fallSpeed) {
+        var int i;
+        var Obstacle ob;
+
+        let i = 0;
+        while (i < count) {
+            let ob = obstacles[i];
+
+            if (ob.isActive()) {
+                do ob.moveDown(fallSpeed);
+
+                if (ObstacleManager.collides(player, ob)) {
+                    do ob.deactivate();
+                    return true;
+                }
+            }
+
+            let i = i + 1;
+        }
+
+        return false;
+    }
+
+    function boolean collides(Player p, Obstacle o) {
+        var int px, py, ox, oy;
+
+        let px = p.getX();
+        let py = p.getY();
+        let ox = o.getX();
+        let oy = o.getY();
+
+        if (px < (ox + 16)) {
+            if ((px + 16) > ox) {
+                if (py < (oy + 16)) {
+                    if ((py + 16) > oy) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+}

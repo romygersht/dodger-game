@@ -1,0 +1,67 @@
+/** Displays score and lives on the screen in a fixed location. */
+class HUD {
+    field int score;
+    field int lives;
+
+    field String scoreLbl;
+    field String livesLbl;
+    field String spaces;
+
+    constructor HUD new(int initialLives) {
+        var HUD self;
+
+        let self = Memory.alloc(5);
+
+        do Memory.poke(self + 0, 0);
+        do Memory.poke(self + 1, initialLives);
+
+        let scoreLbl = "Score: ";
+        let livesLbl = "Lives: ";
+        let spaces = "        ";
+
+        do Memory.poke(self + 2, scoreLbl);
+        do Memory.poke(self + 3, livesLbl);
+        do Memory.poke(self + 4, spaces);
+
+        do self.render();
+        return self;
+    }
+
+    method void dispose() {
+        do scoreLbl.dispose();
+        do livesLbl.dispose();
+        do spaces.dispose();
+
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    method void tickScore() {
+        let score = score + 1;
+        return;
+    }
+
+    method void loseLife() {
+        if (lives > 0) {
+            let lives = lives - 1;
+        }
+        return;
+    }
+
+    method int getLives() { return lives; }
+    method int getScore() { return score; }
+
+    method void render() {
+        do Output.moveCursor(0, 0);
+        do Output.printString(scoreLbl);
+        do Output.printInt(score);
+        do Output.printString(spaces);
+
+        do Output.moveCursor(1, 0);
+        do Output.printString(livesLbl);
+        do Output.printInt(lives);
+        do Output.printString(spaces);
+
+        return;
+    }
+}

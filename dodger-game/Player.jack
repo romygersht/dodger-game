@@ -1,0 +1,90 @@
+/** Represents the player character using a custom 16x16 bitmap. */
+class Player {
+    field int x, y;
+    field int size;
+
+    constructor Player new(int Ax, int Ay) {
+        var Player self;
+
+        let self = Memory.alloc(3);      // x, y, size
+        do Memory.poke(self + 0, Ax);
+        do Memory.poke(self + 1, Ay);
+        do Memory.poke(self + 2, 16);
+
+        do self.draw();
+        return self;
+    }
+
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    method void erase() {
+        var int memAddress;
+
+        if (y < 0) { return; }
+        if (y > 239) { return; }
+
+        let memAddress = 16384 + (y * 32) + (x / 16);
+
+        do Memory.poke(memAddress + 0,   0);
+        do Memory.poke(memAddress + 32,  0);
+        do Memory.poke(memAddress + 64,  0);
+        do Memory.poke(memAddress + 96,  0);
+        do Memory.poke(memAddress + 128, 0);
+        do Memory.poke(memAddress + 160, 0);
+        do Memory.poke(memAddress + 192, 0);
+        do Memory.poke(memAddress + 224, 0);
+        do Memory.poke(memAddress + 256, 0);
+        do Memory.poke(memAddress + 288, 0);
+        do Memory.poke(memAddress + 320, 0);
+        do Memory.poke(memAddress + 352, 0);
+        do Memory.poke(memAddress + 384, 0);
+        do Memory.poke(memAddress + 416, 0);
+        do Memory.poke(memAddress + 448, 0);
+        do Memory.poke(memAddress + 480, 0);
+
+        return;
+    }
+
+    method void draw() {
+        var int memAddress;
+
+        if (y < 0) { return; }
+        if (y > 239) { return; }
+
+        let memAddress = 16384 + (y * 32) + (x / 16);
+
+        do Memory.poke(memAddress + 0,   2032);
+        do Memory.poke(memAddress + 32,  8188);
+        do Memory.poke(memAddress + 64,  7740);
+        do Memory.poke(memAddress + 96,  5460);
+        do Memory.poke(memAddress + 128, 13334);
+        do Memory.poke(memAddress + 160, 13462);
+        do Memory.poke(memAddress + 192, 864);
+        do Memory.poke(memAddress + 224, 320);
+        do Memory.poke(memAddress + 256, 2032);
+        do Memory.poke(memAddress + 288, 1040);
+        do Memory.poke(memAddress + 320, 1360);
+        do Memory.poke(memAddress + 352, 1360);
+        do Memory.poke(memAddress + 384, 2032);
+        do Memory.poke(memAddress + 416, 448);
+        do Memory.poke(memAddress + 448, 992);
+        do Memory.poke(memAddress + 480, 1904);
+
+        return;
+    }
+
+    method void setPos(int newX, int newY) {
+        do erase();
+        let x = newX;
+        let y = newY;
+        do draw();
+        return;
+    }
+
+    method int getX() { return x; }
+    method int getY() { return y; }
+    method int getSize() { return size; }
+}

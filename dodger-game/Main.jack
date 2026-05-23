@@ -1,0 +1,186 @@
+/** Entry point and main game loop for the Dodger game. */
+class Main {
+
+    /** Wait until no key is pressed */
+    function void waitRelease() {
+        while (~(Keyboard.keyPressed() = 0)) { }
+        return;
+    }
+
+    	/** Start screen. Returns true if Enter pressed, false if Q pressed. */
+	function boolean showStartScreen() {
+    		var int key;
+
+    		do Screen.clearScreen();
+
+    		// Centered vertically-ish + horizontally by string length (64 cols)
+    		// "D O D G E R" length = 11  -> col = (64-11)/2 = 26
+    		do Output.moveCursor(6, 26);
+    		do Output.printString("D O D G E R");
+
+    		// "ENTER = Start" length = 13 -> col = (64-13)/2 = 25
+    		do Output.moveCursor(10, 25);
+    		do Output.printString("ENTER = Start");
+
+    		// "Q = Quit" length = 8 -> col = (64-8)/2 = 28
+    		do Output.moveCursor(12, 28);
+    		do Output.printString("Q = Quit");
+
+    		while (true) {
+        		let key = Keyboard.keyPressed();
+
+        		if (key = 128) {          // Enter
+            		do Main.waitRelease();
+            		return true;
+        	}
+
+        	// Q or q
+        	if ((key = 81) | (key = 113)) {
+            		do Main.waitRelease();
+            		return false;
+        	}
+    	}
+
+    	return false;
+	}
+
+
+    /** Game over screen */
+    function boolean showGameOverScreen(int score) {
+        var int key;
+
+        do Screen.clearScreen();
+
+        do Output.moveCursor(6, 20);
+        do Output.printString("G A M E   O V E R");
+
+        do Output.moveCursor(10, 22);
+        do Output.printString("Score: ");
+        do Output.printInt(score);
+
+        do Output.moveCursor(14, 18);
+        do Output.printString("ENTER = Play Again");
+
+        do Output.moveCursor(16, 22);
+        do Output.printString("Q = Quit");
+
+        while (true) {
+            let key = Keyboard.keyPressed();
+
+            if (key = 128) {
+                do Main.waitRelease();
+                return true;
+            }
+
+            if ((key = 81) | (key = 113)) {
+                do Main.waitRelease();
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    function void main() {
+        var Player player;
+        var ObstacleManager mgr;
+        var HUD hud;
+
+        var int lane;
+        var int tick;
+        var int spawnEvery;
+        var int fallSpeed;
+        var int key;
+        var boolean hit;
+        var boolean again;
+
+        var int nextSpawnLane;   // ⭐ round-robin lane chooser (0,1,2)
+
+        // START SCREEN
+        if (~Main.showStartScreen()) { return; }
+
+        // RESTARTABLE GAME LOOP
+        while (true) {
+
+            do Screen.clearScreen();
+
+            // SETTINGS
+            let lane = 1;
+            let tick = 0;
+            let spawnEvery = 18;
+            let fallSpeed = 3;
+            let nextSpawnLane = 0;
+
+            // OBJECTS
+            let player = Player.new(256, 200);
+            let mgr = ObstacleManager.new(10);
+            let hud = HUD.new(3);
+
+            // GAME LOOP
+            while (hud.getLives() > 0) {
+
+                // INPUT
+                let key = Keyboard.keyPressed();
+
+                if (key = 130) { // left
+                    do Main.waitRelease();
+                    let lane = lane - 1;
+                    if (lane < 0) { let lane = 0; }
+                } else {
+                    if (key = 132) { // right
+                        do Main.waitRelease();
+                        let lane = lane + 1;
+                        if (lane > 2) { let lane = 2; }
+                    }
+                }
+
+                // UPDATE PLAYER POSITION
+                if (lane = 0) { do player.setPos(128, player.getY()); }
+                if (lane = 1) { do player.setPos(256, player.getY()); }
+                if (lane = 2) { do player.setPos(384, player.getY()); }
+
+                // SPAWN OBSTACLE (ROUND-ROBIN LANES)
+                if ((tick / spawnEvery) * spawnEvery = tick) {
+
+                    if (nextSpawnLane = 0) {
+                        do mgr.spawn(128, 10);
+                    }
+                    if (nextSpawnLane = 1) {
+                        do mgr.spawn(256, 10);
+                    }
+                    if (nextSpawnLane = 2) {
+                        do mgr.spawn(384, 10);
+                    }
+
+                    let nextSpawnLane = nextSpawnLane + 1;
+                    if (nextSpawnLane = 3) { let nextSpawnLane = 0; }
+                }
+
+                // UPDATE + COLLISION
+                let hit = mgr.updateAndCheckCollision(player, fallSpeed);
+                if (hit) {
+                    do hud.loseLife();
+                }
+
+                // HUD
+                do hud.tickScore();
+                do hud.render();
+
+                let tick = tick + 1;
+                do Sys.wait(1);
+            }
+
+            // GAME OVER
+            let again = Main.showGameOverScreen(hud.getScore());
+
+            // CLEANUP
+            do player.dispose();
+            do mgr.dispose();
+            do hud.dispose();
+
+            if (~again) { return; }
+        }
+
+        return;
+    }
+}
